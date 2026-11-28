@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_padding">
+
+        <TextView
+            android:id="@+id/tvTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@android:color/white"
+            android:textSize="28sp" />
+
+        <TextView style="@style/FieldLabel" android:text="@string/label_name" />
+        <EditText
+            android:id="@+id/etName"
+            style="@style/FieldInput"
+            android:imeOptions="actionNext|flagNoExtractUi"
+            android:inputType="textCapSentences" />
+
+        <TextView style="@style/FieldLabel" android:text="@string/label_host" />
+        <EditText
+            android:id="@+id/etHost"
+            style="@style/FieldInput"
+            android:imeOptions="actionNext|flagNoExtractUi"
+            android:inputType="textUri" />
+
+        <TextView style="@style/FieldLabel" android:text="@string/label_port" />
+        <EditText
+            android:id="@+id/etPort"
+            style="@style/FieldInput"
+            android:imeOptions="actionNext|flagNoExtractUi"
+            android:inputType="number" />
+
+        <TextView style="@style/FieldLabel" android:text="@string/label_path" />
+        <EditText
+            android:id="@+id/etPath"
+            style="@style/FieldInput"
+            android:imeOptions="actionNext|flagNoExtractUi"
+            android:inputType="textUri" />
+
+        <TextView style="@style/FieldLabel" android:text="@string/label_user" />
+        <EditText
+            android:id="@+id/etUser"
+            style="@style/FieldInput"
+            android:imeOptions="actionNext|flagNoExtractUi"
+            android:inputType="text" />
+
+        <TextView style="@style/FieldLabel" android:text="@string/label_password" />
+        <EditText
+            android:id="@+id/etPassword"
+            style="@style/FieldInput"
+            android:imeOptions="actionDone|flagNoExtractUi"
+            android:inputType="textPassword" />
+
+        <CheckBox
+            android:id="@+id/cbTcp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/label_tcp"
+            android:textColor="@android:color/white"
+            android:textSize="18sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnTest"
+                style="@style/TvButton"
+                android:text="@string/btn_test" />
+
+            <Button
+                android:id="@+id/btnSave"
+                style="@style/TvButton"
+                android:text="@string/btn_save" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnDelete"
+                style="@style/TvButton"
+                android:text="@string/btn_delete" />
+
+            <Button
+                android:id="@+id/btnCancel"
+                style="@style/TvButton"
+                android:text="@string/btn_cancel" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvResult"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:textColor="#FFEB3B"
+            android:textSize="18sp" />
+    </LinearLayout>
+</ScrollView>

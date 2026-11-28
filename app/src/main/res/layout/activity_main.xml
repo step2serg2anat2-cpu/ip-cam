@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black">
+
+    <FrameLayout
+        android:id="@+id/videoContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <TextureView
+            android:id="@+id/textureView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/statusText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_margin="24dp"
+        android:background="#99000000"
+        android:padding="12dp"
+        android:textColor="@android:color/white"
+        android:textSize="18sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/badgeText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_margin="24dp"
+        android:background="#99000000"
+        android:padding="12dp"
+        android:textColor="@android:color/white"
+        android:textSize="18sp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/controlPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="#DD000000"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/panel_hint"
+            android:textColor="#B0BEC5"
+            android:textSize="14sp" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnList"
+                    style="@style/PanelButton"
+                    android:text="@string/btn_list" />
+
+                <Button
+                    android:id="@+id/btnLens1"
+                    style="@style/PanelButton"
+                    android:text="@string/btn_lens1" />
+
+                <Button
+                    android:id="@+id/btnLens2"
+                    style="@style/PanelButton"
+                    android:text="@string/btn_lens2" />
+
+                <Button
+                    android:id="@+id/btnZoomIn"
+                    style="@style/PanelButton"
+                    android:text="@string/btn_zoom_in" />
+
+                <Button
+                    android:id="@+id/btnZoomOut"
+                    style="@style/PanelButton"
+                    android:text="@string/btn_zoom_out" />
+
+                <Button
+                    android:id="@+id/btnReset"
+                    style="@style/PanelButton"
+                    android:text="@string/btn_reset" />
+
+                <Button
+                    android:id="@+id/btnReconnect"
+                    style="@style/PanelButton"
+                    android:text="@string/btn_reconnect" />
+
+                <Button
+                    android:id="@+id/btnSettings"
+                    style="@style/PanelButton"
+                    android:text="@string/btn_settings" />
+            </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+</FrameLayout>

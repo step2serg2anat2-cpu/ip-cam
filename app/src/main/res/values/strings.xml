@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">IP Cam TV</string>
+
+    <!-- Стартовая страница -->
+    <string name="start_cameras">Камеры</string>
+    <string name="start_empty">Камер пока нет. Нажмите «Добавить камеру».</string>
+    <string name="btn_add_camera">+ Добавить камеру</string>
+    <string name="btn_continue">▶ Продолжить: %s</string>
+    <string name="btn_edit">Изменить</string>
+    <string name="cb_auto_open">Открывать последнюю камеру при запуске</string>
+    <string name="label_pan_image">Стрелки пульта двигают само изображение (иначе — область просмотра)</string>
+
+    <!-- Редактор камеры -->
+    <string name="edit_title_new">Новая камера</string>
+    <string name="edit_title">Настройки камеры</string>
+    <string name="label_name">Название камеры</string>
+    <string name="label_host">IP-адрес камеры</string>
+    <string name="label_port">RTSP-порт</string>
+    <string name="label_path">Путь RTSP-потока (без начального «/»)</string>
+    <string name="label_user">Логин</string>
+    <string name="label_password">Пароль</string>
+    <string name="label_tcp">Передавать видео по TCP (надёжнее, рекомендуется)</string>
+    <string name="btn_test">Проверить</string>
+    <string name="btn_save">Сохранить</string>
+    <string name="btn_cancel">Отмена</string>
+    <string name="btn_delete">Удалить</string>
+
+    <!-- Просмотр -->
+    <string name="panel_hint">Пульт: OK — панель, стрелки, Назад. Экран: двойной тап — панель, щипок — масштаб, перетаскивание — сдвиг, свайп вверх/вниз — объектив.</string>
+    <string name="btn_list">К списку</string>
+    <string name="btn_lens1">Объектив 1</string>
+    <string name="btn_lens2">Объектив 2</string>
+    <string name="btn_zoom_in">Увеличить</string>
+    <string name="btn_zoom_out">Уменьшить</string>
+    <string name="btn_reset">Сброс</string>
+    <string name="btn_reconnect">Переподключить</string>
+    <string name="btn_settings">Настройки</string>
+</resources>
