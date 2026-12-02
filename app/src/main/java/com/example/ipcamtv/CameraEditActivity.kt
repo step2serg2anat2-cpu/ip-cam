@@ -1,18 +1,22 @@
 package com.example.ipcamtv
 
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.RadioButton
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.example.ipcamtv.player.RtspProbe
 import com.example.ipcamtv.settings.CameraSettings
+import com.example.ipcamtv.settings.PlayerEngine
 import com.example.ipcamtv.settings.SettingsRepository
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
-/** Добавление, редактирование и удаление камеры. */
+/** Добавление, редактирование и удаление камеры; проверка соединения и автоподбор пути. */
 class CameraEditActivity : AppCompatActivity() {
     private lateinit var repo: SettingsRepository
     private var existing: CameraSettings? = null
@@ -23,9 +27,17 @@ class CameraEditActivity : AppCompatActivity() {
     private lateinit var etPath: EditText
     private lateinit var etUser: EditText
     private lateinit var etPassword: EditText
+    private lateinit var etMultiPath: EditText
     private lateinit var cbTcp: CheckBox
+    private lateinit var rbVlc: RadioButton
+    private lateinit var rbMedia3: RadioButton
+    private lateinit var rbLensOne: RadioButton
+    private lateinit var rbLensTwo: RadioButton
     private lateinit var btnTest: Button
+    private lateinit var btnAutoPath: Button
     private lateinit var tvResult: TextView
+
+    private var autoCancel: AtomicBoolean? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,8 +51,14 @@ class CameraEditActivity : AppCompatActivity() {
         etPath = findViewById(R.id.etPath)
         etUser = findViewById(R.id.etUser)
         etPassword = findViewById(R.id.etPassword)
+        etMultiPath = findViewById(R.id.etMultiPath)
         cbTcp = findViewById(R.id.cbTcp)
+        rbMedia3 = findViewById(R.id.rbMedia3)
+        rbVlc = findViewById(R.id.rbVlc)
+        rbLensOne = findViewById(R.id.rbLensOne)
+        rbLensTwo = findViewById(R.id.rbLensTwo)
         btnTest = findViewById(R.id.btnTest)
+        btnAutoPath = findViewById(R.id.btnAutoPath)
         tvResult = findViewById(R.id.tvResult)
 
         findViewById<TextView>(R.id.tvTitle).setText(
@@ -55,10 +73,17 @@ class CameraEditActivity : AppCompatActivity() {
             etPath.setText(s.path)
             etUser.setText(s.username)
             etPassword.setText(s.password)
+            etMultiPath.setText(s.multiPath)
             cbTcp.isChecked = s.useTcp
+            if (s.engine == PlayerEngine.VLC) rbVlc.isChecked = true else rbMedia3.isChecked = true
+            if (s.lensCount == 1) rbLensOne.isChecked = true else rbLensTwo.isChecked = true
         }
 
         btnTest.setOnClickListener { readForm()?.let { runTest(it) } }
+        btnAutoPath.setOnClickListener {
+            val running = autoCancel
+            if (running != null) running.set(true) else readForm()?.let { runAutoDetect(it) }
+        }
         findViewById<Button>(R.id.btnSave).setOnClickListener {
             readForm()?.let {
                 repo.save(it)
@@ -67,9 +92,15 @@ class CameraEditActivity : AppCompatActivity() {
         }
         findViewById<Button>(R.id.btnCancel).setOnClickListener { finish() }
         findViewById<Button>(R.id.btnDelete).apply {
-            if (existing == null) visibility = android.view.View.GONE
-            else setOnClickListener { confirmDelete(existing!!) }
+            val camera = existing
+            if (camera == null) visibility = View.GONE
+            else setOnClickListener { confirmDelete(camera) }
         }
+    }
+
+    override fun onDestroy() {
+        autoCancel?.set(true)
+        super.onDestroy()
     }
 
     private fun confirmDelete(camera: CameraSettings) {
@@ -105,6 +136,9 @@ class CameraEditActivity : AppCompatActivity() {
             username = etUser.text.toString().trim(),
             password = etPassword.text.toString(),
             useTcp = cbTcp.isChecked,
+            engine = if (rbVlc.isChecked) PlayerEngine.VLC else PlayerEngine.MEDIA3,
+            lensCount = if (rbLensOne.isChecked) 1 else 2,
+            multiPath = etMultiPath.text.toString().trim(),
         )
     }
 
@@ -117,6 +151,33 @@ class CameraEditActivity : AppCompatActivity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 tvResult.text = result
                 btnTest.isEnabled = true
+            }
+        }
+    }
+
+    /** Автоподбор пути: перебирает типовые пути и подставляет найденный. */
+    private fun runAutoDetect(s: CameraSettings) {
+        val cancel = AtomicBoolean(false)
+        autoCancel = cancel
+        btnAutoPath.setText(R.string.btn_stop)
+        btnTest.isEnabled = false
+        tvResult.text = "Подбор пути…"
+        thread(name = "rtsp-autodetect") {
+            val result = RtspProbe.autoDetect(s, cancel) { index, total, path, status ->
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed && !cancel.get()) {
+                        tvResult.text = "Проверка $index/$total: $path → $status"
+                    }
+                }
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                autoCancel = null
+                btnAutoPath.setText(R.string.btn_auto_path)
+                btnTest.isEnabled = true
+                val found = result.path
+                if (found != null) etPath.setText(found)
+                tvResult.text = result.message
             }
         }
     }

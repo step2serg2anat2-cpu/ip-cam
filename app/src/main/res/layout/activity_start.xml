@@ -53,6 +53,20 @@
             android:layout_marginTop="8dp"
             android:text="@string/btn_add_camera" />
 
+        <Button
+            android:id="@+id/btnMulti"
+            style="@style/TvButtonWide"
+            android:layout_marginTop="8dp"
+            android:text="@string/btn_multi"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnMultiConfig"
+            style="@style/TvButtonWide"
+            android:layout_marginTop="8dp"
+            android:text="@string/btn_multi_config"
+            android:visibility="gone" />
+
         <CheckBox
             android:id="@+id/cbAutoOpen"
             android:layout_width="wrap_content"

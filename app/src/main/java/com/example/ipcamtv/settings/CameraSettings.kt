@@ -2,7 +2,7 @@ package com.example.ipcamtv.settings
 
 import android.net.Uri
 
-/** Параметры подключения к камере. Ничего не зашито в коде — всё задаёт пользователь. */
+/** Параметры камеры. Ничего не зашито в коде — всё задаёт пользователь. */
 data class CameraSettings(
     val id: String = "",
     val name: String = "",
@@ -12,6 +12,11 @@ data class CameraSettings(
     val username: String = "",
     val password: String = "",
     val useTcp: Boolean = true,
+    val engine: PlayerEngine = PlayerEngine.MEDIA3,
+    /** 1 — кадр целиком; 2 — два объектива в одном кадре (верхний и нижний). */
+    val lensCount: Int = 2,
+    /** Путь дополнительного (лёгкого) потока для мультиэкрана; пусто — основной путь. */
+    val multiPath: String = "",
 ) {
     val isConfigured: Boolean get() = host.isNotBlank()
 
@@ -19,6 +24,10 @@ data class CameraSettings(
     val title: String get() = name.ifBlank { host.trim() }
 
     private fun cleanPath() = path.trim().trimStart('/')
+
+    /** Вариант настроек для мультиэкрана. */
+    fun forMultiView(): CameraSettings =
+        if (multiPath.isNotBlank()) copy(path = multiPath) else this
 
     /** URL для отображения и проверки — без логина и пароля. */
     fun toDisplayUrl(): String = "rtsp://${host.trim()}:$port/${cleanPath()}"

@@ -39,9 +39,10 @@ class SettingsRepository(context: Context) {
         write(list().filter { it.id != id })
         prefs.edit().remove(lensKey(id)).apply()
         if (lastCameraId == id) lastCameraId = null
+        multiCameraIds = multiCameraIds?.filter { it != id }
     }
 
-    // ---------- состояние ----------
+    // ---------- объектив ----------
 
     fun lensOf(id: String): Lens =
         runCatching { Lens.valueOf(prefs.getString(lensKey(id), Lens.TOP.name)!!) }
@@ -50,6 +51,13 @@ class SettingsRepository(context: Context) {
     fun setLens(id: String, lens: Lens) {
         prefs.edit().putString(lensKey(id), lens.name).apply()
     }
+
+    /** Какой объектив показывать: у камеры с одним объективом — весь кадр. */
+    fun effectiveLens(camera: CameraSettings): Lens =
+        if (camera.lensCount == 1) Lens.FULL
+        else lensOf(camera.id).let { if (it == Lens.FULL) Lens.TOP else it }
+
+    // ---------- общее состояние ----------
 
     var lastCameraId: String?
         get() = prefs.getString(K_LAST, null)
@@ -63,6 +71,18 @@ class SettingsRepository(context: Context) {
     var panMovesImage: Boolean
         get() = prefs.getBoolean(K_PAN_IMAGE, false)
         set(value) = prefs.edit().putBoolean(K_PAN_IMAGE, value).apply()
+
+    // ---------- мультиэкран ----------
+
+    /** Камеры мультиэкрана; null или пусто — все камеры. */
+    var multiCameraIds: List<String>?
+        get() = prefs.getString(K_MULTI_IDS, null)?.split(',')?.filter { it.isNotEmpty() }
+        set(value) = prefs.edit().putString(K_MULTI_IDS, value?.joinToString(",")).apply()
+
+    /** Число колонок мультиэкрана: 0 — автоматически, 1…4. */
+    var multiColumns: Int
+        get() = prefs.getInt(K_MULTI_COLS, 0)
+        set(value) = prefs.edit().putInt(K_MULTI_COLS, value).apply()
 
     // ---------- внутреннее ----------
 
@@ -81,6 +101,9 @@ class SettingsRepository(context: Context) {
                     .put("user", c.username)
                     .put("pass", if (c.password.isEmpty()) "" else KeystoreCipher.encrypt(c.password))
                     .put("tcp", c.useTcp)
+                    .put("engine", c.engine.name)
+                    .put("lenses", c.lensCount)
+                    .put("mpath", c.multiPath)
             )
         }
         prefs.edit().putString(K_CAMERAS, array.toString()).apply()
@@ -101,6 +124,10 @@ class SettingsRepository(context: Context) {
                     username = o.optString("user"),
                     password = KeystoreCipher.decrypt(o.optString("pass")) ?: "",
                     useTcp = o.optBoolean("tcp", true),
+                    engine = runCatching { PlayerEngine.valueOf(o.optString("engine", "MEDIA3")) }
+                        .getOrDefault(PlayerEngine.MEDIA3),
+                    lensCount = if (o.optInt("lenses", 2) == 1) 1 else 2,
+                    multiPath = o.optString("mpath"),
                 )
             }
         } catch (e: JSONException) {
@@ -108,7 +135,7 @@ class SettingsRepository(context: Context) {
         }
     }
 
-    /** Переносит единственную камеру из версии 1.0 в новый список. */
+    /** Переносит единственную камеру из версии 1.0 в список. */
     private fun migrateLegacy() {
         if (prefs.contains(K_CAMERAS)) return
         val host = prefs.getString("host", "") ?: ""
@@ -139,5 +166,7 @@ class SettingsRepository(context: Context) {
         const val K_LAST = "last_camera_id"
         const val K_AUTO_OPEN = "auto_open_last"
         const val K_PAN_IMAGE = "pan_moves_image"
+        const val K_MULTI_IDS = "multi_camera_ids"
+        const val K_MULTI_COLS = "multi_columns"
     }
 }

@@ -10,13 +10,15 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.example.ipcamtv.settings.SettingsRepository
 
-/** Стартовая страница: список камер, добавление, редактирование, быстрый переход к видео. */
+/** Стартовая страница: список камер, мультиэкран, добавление и редактирование камер. */
 class StartActivity : AppCompatActivity() {
     private lateinit var repo: SettingsRepository
     private lateinit var cameraList: LinearLayout
     private lateinit var tvEmpty: TextView
     private lateinit var btnContinue: Button
     private lateinit var btnAdd: Button
+    private lateinit var btnMulti: Button
+    private lateinit var btnMultiConfig: Button
     private var initialFocusDone = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,10 +30,18 @@ class StartActivity : AppCompatActivity() {
         tvEmpty = findViewById(R.id.tvEmpty)
         btnContinue = findViewById(R.id.btnContinue)
         btnAdd = findViewById(R.id.btnAdd)
+        btnMulti = findViewById(R.id.btnMulti)
+        btnMultiConfig = findViewById(R.id.btnMultiConfig)
 
         btnAdd.setOnClickListener { openEditor(null) }
         btnContinue.setOnClickListener {
             repo.get(repo.lastCameraId)?.let { openCamera(it.id) }
+        }
+        btnMulti.setOnClickListener {
+            startActivity(Intent(this, MultiViewActivity::class.java))
+        }
+        btnMultiConfig.setOnClickListener {
+            MultiViewConfig.show(this, repo) { /* настройки уже сохранены */ }
         }
 
         findViewById<CheckBox>(R.id.cbAutoOpen).apply {
@@ -68,6 +78,10 @@ class StartActivity : AppCompatActivity() {
             cameraList.addView(row)
         }
         tvEmpty.visibility = if (cameras.isEmpty()) View.VISIBLE else View.GONE
+
+        val multiVisibility = if (cameras.size >= 2) View.VISIBLE else View.GONE
+        btnMulti.visibility = multiVisibility
+        btnMultiConfig.visibility = multiVisibility
 
         val last = cameras.firstOrNull { it.id == repo.lastCameraId }
         if (last != null) {

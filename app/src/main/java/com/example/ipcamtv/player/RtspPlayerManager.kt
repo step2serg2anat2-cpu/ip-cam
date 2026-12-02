@@ -3,6 +3,7 @@ package com.example.ipcamtv.player
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.view.TextureView
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -16,13 +17,13 @@ import com.example.ipcamtv.settings.CameraSettings
 
 enum class ConnectionState { CONNECTING, PLAYING, ERROR }
 
-/** Управляет одним ExoPlayer: подключение к RTSP, состояние, автопереподключение. */
+/** Движок Media3 ExoPlayer: подключение к RTSP, состояние, автопереподключение. */
 @OptIn(UnstableApi::class)
 class RtspPlayerManager(
     context: Context,
     private val onState: (ConnectionState, String) -> Unit,
     private val onVideoSize: (width: Int, height: Int, pixelRatio: Float) -> Unit,
-) {
+) : CameraPlayer {
     val player: ExoPlayer = ExoPlayer.Builder(context.applicationContext)
         .setLoadControl(
             DefaultLoadControl.Builder()
@@ -35,6 +36,12 @@ class RtspPlayerManager(
     private var settings: CameraSettings? = null
     private var retryCount = 0
     private var released = false
+
+    override var muted: Boolean = false
+        set(value) {
+            field = value
+            player.volume = if (value) 0f else 1f
+        }
 
     private val retryRunnable = Runnable { settings?.let { open(it) } }
 
@@ -53,9 +60,12 @@ class RtspPlayerManager(
                 val reason = error.cause?.message ?: error.message ?: "неизвестная ошибка"
                 val delaySec = minOf(2 * (retryCount + 1), 10)
                 retryCount++
+                val hint = if (retryCount >= 3) {
+                    "\nЕсли ошибка повторяется — в настройках камеры выберите плеер VLC"
+                } else ""
                 onState(
                     ConnectionState.ERROR,
-                    "Ошибка (${error.errorCodeName}): $reason\nПовтор через $delaySec с"
+                    "Ошибка (${error.errorCodeName}): $reason\nПовтор через $delaySec с$hint"
                 )
                 handler.removeCallbacks(retryRunnable)
                 handler.postDelayed(retryRunnable, delaySec * 1000L)
@@ -63,7 +73,11 @@ class RtspPlayerManager(
         })
     }
 
-    fun start(s: CameraSettings) {
+    override fun attach(view: TextureView) {
+        player.setVideoTextureView(view)
+    }
+
+    override fun start(s: CameraSettings) {
         if (released) return
         settings = s
         retryCount = 0
@@ -71,7 +85,7 @@ class RtspPlayerManager(
         open(s)
     }
 
-    fun reconnect() {
+    override fun reconnect() {
         settings?.let { start(it) }
     }
 
@@ -91,7 +105,7 @@ class RtspPlayerManager(
         player.playWhenReady = true
     }
 
-    fun release() {
+    override fun release() {
         released = true
         handler.removeCallbacksAndMessages(null)
         player.release()

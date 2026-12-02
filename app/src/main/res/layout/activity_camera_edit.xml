@@ -38,13 +38,6 @@
             android:imeOptions="actionNext|flagNoExtractUi"
             android:inputType="number" />
 
-        <TextView style="@style/FieldLabel" android:text="@string/label_path" />
-        <EditText
-            android:id="@+id/etPath"
-            style="@style/FieldInput"
-            android:imeOptions="actionNext|flagNoExtractUi"
-            android:inputType="textUri" />
-
         <TextView style="@style/FieldLabel" android:text="@string/label_user" />
         <EditText
             android:id="@+id/etUser"
@@ -56,8 +49,69 @@
         <EditText
             android:id="@+id/etPassword"
             style="@style/FieldInput"
-            android:imeOptions="actionDone|flagNoExtractUi"
+            android:imeOptions="actionNext|flagNoExtractUi"
             android:inputType="textPassword" />
+
+        <TextView style="@style/FieldLabel" android:text="@string/label_path" />
+        <EditText
+            android:id="@+id/etPath"
+            style="@style/FieldInput"
+            android:imeOptions="actionDone|flagNoExtractUi"
+            android:inputType="textUri" />
+
+        <Button
+            android:id="@+id/btnAutoPath"
+            style="@style/TvButtonWide"
+            android:layout_marginTop="8dp"
+            android:text="@string/btn_auto_path" />
+
+        <TextView style="@style/FieldLabel" android:text="@string/label_engine" />
+        <RadioGroup
+            android:id="@+id/rgEngine"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/rbMedia3"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/rb_media3"
+                android:textColor="@android:color/white"
+                android:textSize="18sp" />
+
+            <RadioButton
+                android:id="@+id/rbVlc"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/rb_vlc"
+                android:textColor="@android:color/white"
+                android:textSize="18sp" />
+        </RadioGroup>
+
+        <TextView style="@style/FieldLabel" android:text="@string/label_lenses" />
+        <RadioGroup
+            android:id="@+id/rgLenses"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/rbLensOne"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/rb_lens_one"
+                android:textColor="@android:color/white"
+                android:textSize="18sp" />
+
+            <RadioButton
+                android:id="@+id/rbLensTwo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/rb_lens_two"
+                android:textColor="@android:color/white"
+                android:textSize="18sp" />
+        </RadioGroup>
 
         <CheckBox
             android:id="@+id/cbTcp"
@@ -67,6 +121,13 @@
             android:text="@string/label_tcp"
             android:textColor="@android:color/white"
             android:textSize="18sp" />
+
+        <TextView style="@style/FieldLabel" android:text="@string/label_multi_path" />
+        <EditText
+            android:id="@+id/etMultiPath"
+            style="@style/FieldInput"
+            android:imeOptions="actionDone|flagNoExtractUi"
+            android:inputType="textUri" />
 
         <LinearLayout
             android:layout_width="match_parent"

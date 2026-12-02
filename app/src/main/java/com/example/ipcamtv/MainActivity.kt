@@ -18,11 +18,13 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.example.ipcamtv.player.CameraPlayer
 import com.example.ipcamtv.player.ConnectionState
-import com.example.ipcamtv.player.RtspPlayerManager
+import com.example.ipcamtv.player.PlayerFactory
 import com.example.ipcamtv.render.Lens
 import com.example.ipcamtv.render.ViewportController
 import com.example.ipcamtv.render.ViewportMaskDrawable
+import com.example.ipcamtv.settings.CameraSettings
 import com.example.ipcamtv.settings.SettingsRepository
 import java.util.Locale
 import kotlin.math.abs
@@ -40,11 +42,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var viewport: ViewportController
     private lateinit var scaleDetector: ScaleGestureDetector
     private lateinit var gestureDetector: GestureDetector
-    private var manager: RtspPlayerManager? = null
+    private var manager: CameraPlayer? = null
 
     private var cameraId = ""
     private var cameraName = ""
+    private var lensCount = 2
     private var panelAutoHide = true
+
+    private val dual: Boolean get() = lensCount == 2
 
     private val handler = Handler(Looper.getMainLooper())
     private val hideStatus = Runnable { statusText.visibility = View.GONE }
@@ -73,7 +78,6 @@ class MainActivity : AppCompatActivity() {
         btnLens2 = findViewById(R.id.btnLens2)
         repo = SettingsRepository(this)
         repo.lastCameraId = cameraId
-        cameraName = repo.get(cameraId)?.title ?: ""
 
         val mask = ViewportMaskDrawable()
         videoContainer.foreground = mask
@@ -81,11 +85,10 @@ class MainActivity : AppCompatActivity() {
         textureView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             viewport.onViewSizeChanged()
         }
-        viewport.selectLens(repo.lensOf(cameraId), notify = false)
-        refreshLensButtons()
 
         setupButtons()
         setupGestures()
+        applyCamera(repo.get(cameraId))
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -106,14 +109,15 @@ class MainActivity : AppCompatActivity() {
             finish()
             return
         }
-        cameraName = camera.title
-        val m = RtspPlayerManager(
+        applyCamera(camera)
+        val m = PlayerFactory.create(
             this,
+            camera.engine,
             onState = { state, message -> onConnectionState(state, message) },
             onVideoSize = { w, h, ratio -> viewport.setVideoSize(w, h, ratio) },
         )
         manager = m
-        m.player.setVideoTextureView(textureView)
+        m.attach(textureView)
         m.start(camera)
     }
 
@@ -133,6 +137,18 @@ class MainActivity : AppCompatActivity() {
                     WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             }
         }
+    }
+
+    /** Применяет настройки объективов камеры (один объектив или два). */
+    private fun applyCamera(camera: CameraSettings?) {
+        cameraName = camera?.title ?: ""
+        lensCount = camera?.lensCount ?: 2
+        val lens = if (camera != null) repo.effectiveLens(camera) else Lens.TOP
+        viewport.selectLens(lens, notify = false)
+        val lensVisibility = if (dual) View.VISIBLE else View.GONE
+        btnLens1.visibility = lensVisibility
+        btnLens2.visibility = lensVisibility
+        refreshLensButtons()
     }
 
     // ---------- кнопки панели ----------
@@ -183,7 +199,7 @@ class MainActivity : AppCompatActivity() {
                 override fun onFling(
                     e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float
                 ): Boolean {
-                    if (e1 == null || viewport.isZoomed) return false
+                    if (e1 == null || viewport.isZoomed || !dual) return false
                     val dx = e2.x - e1.x
                     val dy = e2.y - e1.y
                     if (abs(dy) > abs(dx) && abs(dy) > swipeMinPx) {
@@ -278,7 +294,9 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- интерфейс ----------
 
+    /** У камеры с одним объективом переключать нечего. */
     private fun setLens(lens: Lens) {
+        if (!dual) return
         viewport.selectLens(lens)
         repo.setLens(cameraId, lens)
     }
@@ -295,7 +313,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun showBadge() {
         val zoom = String.format(Locale.getDefault(), "%.1f", viewport.targetZoom)
-        badgeText.text = "$cameraName\nОбъектив ${viewport.lens.number} (${viewport.lens.title}) · $zoom×"
+        val lensPart = if (dual) "Объектив ${viewport.lens.number} (${viewport.lens.title}) · " else ""
+        badgeText.text = "$cameraName\n$lensPart$zoom×"
         badgeText.visibility = View.VISIBLE
         handler.removeCallbacks(hideBadge)
         if (!panelVisible) handler.postDelayed(hideBadge, 3000)
@@ -311,7 +330,14 @@ class MainActivity : AppCompatActivity() {
         if (visible) {
             panelAutoHide = autoHide
             schedulePanelHide()
-            if (focus) (if (viewport.lens == Lens.TOP) btnLens1 else btnLens2).requestFocus()
+            if (focus) {
+                val target: View = when {
+                    !dual -> findViewById(R.id.btnZoomIn)
+                    viewport.lens == Lens.TOP -> btnLens1
+                    else -> btnLens2
+                }
+                target.requestFocus()
+            }
         }
         showBadge()
     }
