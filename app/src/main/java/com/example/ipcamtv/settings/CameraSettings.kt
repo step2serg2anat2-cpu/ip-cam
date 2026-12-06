@@ -17,6 +17,8 @@ data class CameraSettings(
     val lensCount: Int = 2,
     /** Путь дополнительного (лёгкого) потока для мультиэкрана; пусто — основной путь. */
     val multiPath: String = "",
+    /** Размер кадра «ШxВ» (для VLC, если автоопределение не сработало); пусто — авто. */
+    val frameSize: String = "",
 ) {
     val isConfigured: Boolean get() = host.isNotBlank()
 
@@ -24,6 +26,15 @@ data class CameraSettings(
     val title: String get() = name.ifBlank { host.trim() }
 
     private fun cleanPath() = path.trim().trimStart('/')
+
+    /** Разобранный размер кадра или null. Подходит и «16:9», важно только соотношение. */
+    fun parsedFrameSize(): Pair<Int, Int>? {
+        val parts = frameSize.trim().split(Regex("[xX×:/,; ]+")).filter { it.isNotEmpty() }
+        if (parts.size != 2) return null
+        val w = parts[0].toIntOrNull()
+        val h = parts[1].toIntOrNull()
+        return if (w != null && h != null && w > 0 && h > 0) w to h else null
+    }
 
     /** Вариант настроек для мультиэкрана. */
     fun forMultiView(): CameraSettings =

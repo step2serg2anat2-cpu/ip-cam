@@ -13,8 +13,10 @@ import org.videolan.libvlc.interfaces.IVLCVout
 
 /**
  * Движок LibVLC. Терпимее к «капризным» камерам, чем Media3.
- * Видео растягивается на всю поверхность TextureView (как и у Media3), а кадрирование
- * половин и масштаб делает ViewportController.
+ *
+ * Видео растягивается на всю поверхность TextureView, а кадрирование, масштаб и пропорции
+ * считает ViewportController. Для этого ему нужен размер кадра. Он берётся из трёх источников:
+ * вручную (поле «Размер кадра»), из события VLC и из опроса дорожки видео.
  */
 class VlcPlayerManager(
     context: Context,
@@ -27,12 +29,36 @@ class VlcPlayerManager(
     private var player: MediaPlayer? = null
     private var view: TextureView? = null
     private var settings: CameraSettings? = null
+    private var manualSize: Pair<Int, Int>? = null
     private var retryCount = 0
     private var released = false
+    private var sizeKnown = false
+    private var pollCount = 0
 
     override var muted: Boolean = false
 
     private val retryRunnable = Runnable { settings?.let { open(it) } }
+
+    private val pollRunnable = object : Runnable {
+        override fun run() {
+            if (released || sizeKnown) return
+            val mp = player ?: return
+            val size = queryVideoSize(mp)
+            if (size != null) {
+                reportSize(size[0], size[1], size[2], size[3])
+                return
+            }
+            pollCount++
+            if (pollCount < 40) {
+                handler.postDelayed(this, 400)
+            } else {
+                onState(
+                    ConnectionState.CONNECTING,
+                    "Размер кадра VLC не определён: укажите «Размер кадра» в настройках камеры"
+                )
+            }
+        }
+    }
 
     private val layoutListener =
         View.OnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
@@ -43,8 +69,9 @@ class VlcPlayerManager(
         IVLCVout.OnNewVideoLayoutListener { _, width, height, visibleWidth, visibleHeight, sarNum, sarDen ->
             val w = if (visibleWidth > 0) visibleWidth else width
             val h = if (visibleHeight > 0) visibleHeight else height
-            val ratio = if (sarNum > 0 && sarDen > 0) sarNum.toFloat() / sarDen else 1f
-            handler.post { if (!released) onVideoSize(w, h, ratio) }
+            handler.post {
+                if (!released && manualSize == null && w > 0 && h > 0) reportSize(w, h, sarNum, sarDen)
+            }
         }
 
     override fun attach(view: TextureView) {
@@ -56,6 +83,7 @@ class VlcPlayerManager(
     override fun start(s: CameraSettings) {
         if (released) return
         settings = s
+        manualSize = s.parsedFrameSize()
         retryCount = 0
         handler.removeCallbacks(retryRunnable)
         open(s)
@@ -88,7 +116,9 @@ class VlcPlayerManager(
             MediaPlayer.Event.Playing -> {
                 retryCount = 0
                 onState(ConnectionState.PLAYING, "Подключено")
+                if (!sizeKnown) startPolling()
             }
+            MediaPlayer.Event.Vout -> if (!sizeKnown) startPolling()
             MediaPlayer.Event.EncounteredError -> fail("ошибка потока (VLC)")
             MediaPlayer.Event.EndReached -> fail("поток завершён")
         }
@@ -124,9 +154,43 @@ class VlcPlayerManager(
         media.release()
         applyWindow()
         mp.play()
+        manualSize?.let { (w, h) ->
+            handler.post { if (!released) reportSize(w, h, 1, 1) }
+        }
     }
 
-    /** Окно VLC = размер TextureView; видео растягивается на всё окно. */
+    /** Размер кадра известен: сообщаем его и растягиваем видео на всё окно. */
+    private fun reportSize(width: Int, height: Int, sarNum: Int, sarDen: Int) {
+        val ratio = if (sarNum > 0 && sarDen > 0) sarNum.toFloat() / sarDen else 1f
+        sizeKnown = true
+        onVideoSize(width, height, ratio)
+        applyWindow()
+    }
+
+    private fun startPolling() {
+        pollCount = 0
+        handler.removeCallbacks(pollRunnable)
+        handler.postDelayed(pollRunnable, 500)
+    }
+
+    /** Читает размер из текущей видеодорожки VLC (через рефлексию, API зависит от версии). */
+    private fun queryVideoSize(mp: MediaPlayer): IntArray? {
+        return try {
+            val track = MediaPlayer::class.java.getMethod("getCurrentVideoTrack").invoke(mp)
+                ?: return null
+            val c = track.javaClass
+            val w = c.getField("width").getInt(track)
+            val h = c.getField("height").getInt(track)
+            if (w <= 0 || h <= 0) return null
+            val sarNum = try { c.getField("sarNum").getInt(track) } catch (e: Exception) { 1 }
+            val sarDen = try { c.getField("sarDen").getInt(track) } catch (e: Exception) { 1 }
+            intArrayOf(w, h, sarNum, sarDen)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Окно VLC = размер TextureView. Когда размер кадра известен, видео растягивается на всё окно. */
     private fun applyWindow() {
         val v = view ?: return
         val mp = player ?: return
@@ -134,8 +198,10 @@ class VlcPlayerManager(
         val h = v.height
         if (w <= 0 || h <= 0) return
         mp.getVLCVout().setWindowSize(w, h)
-        mp.setAspectRatio("$w:$h")
-        mp.setScale(0f)
+        if (sizeKnown) {
+            mp.setAspectRatio("$w:$h")
+            mp.setScale(0f)
+        }
     }
 
     override fun release() {

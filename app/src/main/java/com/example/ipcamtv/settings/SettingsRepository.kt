@@ -39,7 +39,7 @@ class SettingsRepository(context: Context) {
         write(list().filter { it.id != id })
         prefs.edit().remove(lensKey(id)).apply()
         if (lastCameraId == id) lastCameraId = null
-        multiCameraIds = multiCameraIds?.filter { it != id }
+        multiItems = multiItems?.filter { !it.startsWith("$id|") }
     }
 
     // ---------- объектив ----------
@@ -74,10 +74,24 @@ class SettingsRepository(context: Context) {
 
     // ---------- мультиэкран ----------
 
-    /** Камеры мультиэкрана; null или пусто — все камеры. */
-    var multiCameraIds: List<String>?
-        get() = prefs.getString(K_MULTI_IDS, null)?.split(',')?.filter { it.isNotEmpty() }
-        set(value) = prefs.edit().putString(K_MULTI_IDS, value?.joinToString(",")).apply()
+    /** Выбранные объективы мультиэкрана («id|ОБЪЕКТИВ»); null или пусто — все. */
+    var multiItems: List<String>?
+        get() = prefs.getString(K_MULTI_ITEMS, null)?.split(',')?.filter { it.isNotEmpty() }
+        set(value) = prefs.edit().putString(K_MULTI_ITEMS, value?.joinToString(",")).apply()
+
+    /** Все возможные плитки: у камеры с одним объективом — одна, с двумя — две. */
+    fun allMultiItems(): List<MultiItem> = list().flatMap { c ->
+        if (c.lensCount == 1) listOf(MultiItem(c, Lens.FULL))
+        else listOf(MultiItem(c, Lens.TOP), MultiItem(c, Lens.BOTTOM))
+    }
+
+    /** Плитки мультиэкрана с учётом выбора пользователя. */
+    fun selectedMultiItems(): List<MultiItem> {
+        val all = allMultiItems()
+        val saved = multiItems
+        if (saved.isNullOrEmpty()) return all
+        return all.filter { it.key in saved }.ifEmpty { all }
+    }
 
     /** Число колонок мультиэкрана: 0 — автоматически, 1…4. */
     var multiColumns: Int
@@ -104,6 +118,7 @@ class SettingsRepository(context: Context) {
                     .put("engine", c.engine.name)
                     .put("lenses", c.lensCount)
                     .put("mpath", c.multiPath)
+                    .put("fsize", c.frameSize)
             )
         }
         prefs.edit().putString(K_CAMERAS, array.toString()).apply()
@@ -128,6 +143,7 @@ class SettingsRepository(context: Context) {
                         .getOrDefault(PlayerEngine.MEDIA3),
                     lensCount = if (o.optInt("lenses", 2) == 1) 1 else 2,
                     multiPath = o.optString("mpath"),
+                    frameSize = o.optString("fsize"),
                 )
             }
         } catch (e: JSONException) {
@@ -166,7 +182,7 @@ class SettingsRepository(context: Context) {
         const val K_LAST = "last_camera_id"
         const val K_AUTO_OPEN = "auto_open_last"
         const val K_PAN_IMAGE = "pan_moves_image"
-        const val K_MULTI_IDS = "multi_camera_ids"
+        const val K_MULTI_ITEMS = "multi_items"
         const val K_MULTI_COLS = "multi_columns"
     }
 }

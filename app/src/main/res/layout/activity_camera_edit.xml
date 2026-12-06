@@ -89,6 +89,14 @@
                 android:textSize="18sp" />
         </RadioGroup>
 
+        <TextView style="@style/FieldLabel" android:text="@string/label_frame_size" />
+        <EditText
+            android:id="@+id/etFrameSize"
+            style="@style/FieldInput"
+            android:hint="1920x1080"
+            android:imeOptions="actionDone|flagNoExtractUi"
+            android:inputType="text" />
+
         <TextView style="@style/FieldLabel" android:text="@string/label_lenses" />
         <RadioGroup
             android:id="@+id/rgLenses"

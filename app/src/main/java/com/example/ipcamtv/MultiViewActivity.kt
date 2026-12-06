@@ -20,16 +20,17 @@ import com.example.ipcamtv.player.ConnectionState
 import com.example.ipcamtv.player.PlayerFactory
 import com.example.ipcamtv.render.ViewportController
 import com.example.ipcamtv.render.ViewportMaskDrawable
-import com.example.ipcamtv.settings.CameraSettings
+import com.example.ipcamtv.settings.MultiItem
 import com.example.ipcamtv.settings.SettingsRepository
 
 /**
- * Мультиэкран: несколько потоков одновременно. Нажатие (или OK на плитке) открывает
- * полноэкранный просмотр этой камеры. Menu — настройка (камеры и число колонок).
+ * Мультиэкран: выбранные объективы камер одновременно. Нажатие (или OK на плитке) открывает
+ * полноэкранный просмотр этой камеры с этим объективом. Menu — настройка.
+ * Каждая плитка использует своё соединение с камерой.
  */
 class MultiViewActivity : AppCompatActivity() {
     private class Tile(
-        val camera: CameraSettings,
+        val item: MultiItem,
         val texture: TextureView,
         val viewport: ViewportController,
         val status: TextView,
@@ -43,17 +44,15 @@ class MultiViewActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         repo = SettingsRepository(this)
-        val all = repo.list()
-        val ids = repo.multiCameraIds
-        val chosen = if (ids.isNullOrEmpty()) all else all.filter { it.id in ids }.ifEmpty { all }
-        if (chosen.isEmpty()) {
+        val items = repo.selectedMultiItems()
+        if (items.isEmpty()) {
             Toast.makeText(this, "Нет камер", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
         setContentView(R.layout.activity_multi)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        buildGrid(chosen)
+        buildGrid(items)
     }
 
     override fun onStart() {
@@ -88,9 +87,9 @@ class MultiViewActivity : AppCompatActivity() {
         return super.onKeyDown(keyCode, event)
     }
 
-    private fun buildGrid(cameras: List<CameraSettings>) {
+    private fun buildGrid(items: List<MultiItem>) {
         val grid = findViewById<LinearLayout>(R.id.grid)
-        val n = cameras.size
+        val n = items.size
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val cols = (repo.multiColumns.takeIf { it in 1..4 } ?: autoColumns(n, landscape))
             .coerceIn(1, n)
@@ -105,7 +104,7 @@ class MultiViewActivity : AppCompatActivity() {
             }
             repeat(cols) {
                 if (index < n) {
-                    row.addView(createTile(cameras[index], row))
+                    row.addView(createTile(items[index], row))
                     index++
                 } else {
                     row.addView(
@@ -123,14 +122,14 @@ class MultiViewActivity : AppCompatActivity() {
         else -> if (n <= 2) 1 else if (n <= 6) 2 else 3
     }
 
-    private fun createTile(camera: CameraSettings, parent: LinearLayout): View {
+    private fun createTile(item: MultiItem, parent: LinearLayout): View {
         val view = layoutInflater.inflate(R.layout.item_tile, parent, false)
         view.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
 
         val texture = view.findViewById<TextureView>(R.id.tileTexture)
         val container = view.findViewById<FrameLayout>(R.id.tileVideo)
         val status = view.findViewById<TextView>(R.id.tileStatus)
-        view.findViewById<TextView>(R.id.tileTitle).text = camera.title
+        view.findViewById<TextView>(R.id.tileTitle).text = item.label
         status.text = "Подключение…"
 
         val mask = ViewportMaskDrawable()
@@ -139,20 +138,24 @@ class MultiViewActivity : AppCompatActivity() {
         texture.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             viewport.onViewSizeChanged()
         }
-        viewport.selectLens(repo.effectiveLens(camera), notify = false)
+        viewport.selectLens(item.lens, notify = false)
 
         view.setOnClickListener {
-            repo.lastCameraId = camera.id
-            startActivity(Intent(this, MainActivity::class.java).putExtra(Extras.CAMERA_ID, camera.id))
+            repo.lastCameraId = item.camera.id
+            startActivity(
+                Intent(this, MainActivity::class.java)
+                    .putExtra(Extras.CAMERA_ID, item.camera.id)
+                    .putExtra(Extras.LENS, item.lens.name)
+            )
         }
-        tiles.add(Tile(camera, texture, viewport, status))
+        tiles.add(Tile(item, texture, viewport, status))
         return view
     }
 
     private fun startTile(tile: Tile) {
         val player = PlayerFactory.create(
             this,
-            tile.camera.engine,
+            tile.item.camera.engine,
             onState = { state, _ ->
                 when (state) {
                     ConnectionState.PLAYING -> tile.status.visibility = View.GONE
@@ -171,6 +174,6 @@ class MultiViewActivity : AppCompatActivity() {
         player.muted = true
         tile.player = player
         player.attach(tile.texture)
-        player.start(tile.camera.forMultiView())
+        player.start(tile.item.camera.forMultiView())
     }
 }

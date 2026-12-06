@@ -26,6 +26,7 @@
     <string name="label_engine">Плеер</string>
     <string name="rb_media3">Media3 (по умолчанию)</string>
     <string name="rb_vlc">VLC (если Media3 выдаёт ошибку, например 551)</string>
+    <string name="label_frame_size">Размер кадра для VLC, например 1920x1080 (нужен, только если масштаб не работает: обычно определяется сам)</string>
     <string name="label_lenses">Объективы камеры</string>
     <string name="rb_lens_one">Один объектив — кадр целиком</string>
     <string name="rb_lens_two">Два объектива в одном кадре (верхний и нижний)</string>

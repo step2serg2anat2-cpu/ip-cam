@@ -79,7 +79,7 @@ class StartActivity : AppCompatActivity() {
         }
         tvEmpty.visibility = if (cameras.isEmpty()) View.VISIBLE else View.GONE
 
-        val multiVisibility = if (cameras.size >= 2) View.VISIBLE else View.GONE
+        val multiVisibility = if (repo.allMultiItems().size >= 2) View.VISIBLE else View.GONE
         btnMulti.visibility = multiVisibility
         btnMultiConfig.visibility = multiVisibility
 

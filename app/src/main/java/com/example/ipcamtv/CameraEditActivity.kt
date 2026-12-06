@@ -28,6 +28,7 @@ class CameraEditActivity : AppCompatActivity() {
     private lateinit var etUser: EditText
     private lateinit var etPassword: EditText
     private lateinit var etMultiPath: EditText
+    private lateinit var etFrameSize: EditText
     private lateinit var cbTcp: CheckBox
     private lateinit var rbVlc: RadioButton
     private lateinit var rbMedia3: RadioButton
@@ -52,6 +53,7 @@ class CameraEditActivity : AppCompatActivity() {
         etUser = findViewById(R.id.etUser)
         etPassword = findViewById(R.id.etPassword)
         etMultiPath = findViewById(R.id.etMultiPath)
+        etFrameSize = findViewById(R.id.etFrameSize)
         cbTcp = findViewById(R.id.cbTcp)
         rbMedia3 = findViewById(R.id.rbMedia3)
         rbVlc = findViewById(R.id.rbVlc)
@@ -74,6 +76,7 @@ class CameraEditActivity : AppCompatActivity() {
             etUser.setText(s.username)
             etPassword.setText(s.password)
             etMultiPath.setText(s.multiPath)
+            etFrameSize.setText(s.frameSize)
             cbTcp.isChecked = s.useTcp
             if (s.engine == PlayerEngine.VLC) rbVlc.isChecked = true else rbMedia3.isChecked = true
             if (s.lensCount == 1) rbLensOne.isChecked = true else rbLensTwo.isChecked = true
@@ -139,6 +142,7 @@ class CameraEditActivity : AppCompatActivity() {
             engine = if (rbVlc.isChecked) PlayerEngine.VLC else PlayerEngine.MEDIA3,
             lensCount = if (rbLensOne.isChecked) 1 else 2,
             multiPath = etMultiPath.text.toString().trim(),
+            frameSize = etFrameSize.text.toString().trim(),
         )
     }
 

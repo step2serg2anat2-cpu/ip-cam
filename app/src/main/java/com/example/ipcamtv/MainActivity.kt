@@ -88,6 +88,11 @@ class MainActivity : AppCompatActivity() {
 
         setupButtons()
         setupGestures()
+        // Если открыли с мультиэкрана — показываем выбранный там объектив.
+        intent.getStringExtra(Extras.LENS)
+            ?.let { name -> runCatching { Lens.valueOf(name) }.getOrNull() }
+            ?.takeIf { it != Lens.FULL }
+            ?.let { repo.setLens(cameraId, it) }
         applyCamera(repo.get(cameraId))
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
