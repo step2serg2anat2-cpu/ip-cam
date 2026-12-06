@@ -4,8 +4,15 @@
 
     <!-- Стартовая страница -->
     <string name="start_cameras">Камеры</string>
-    <string name="start_empty">Камер пока нет. Нажмите «Добавить камеру».</string>
+    <string name="start_empty">Камер пока нет. Нажмите «Найти камеры в сети» или «Добавить камеру».</string>
     <string name="btn_add_camera">+ Добавить камеру</string>
+    <string name="btn_find_cameras">🔍 Найти камеры в сети</string>
+    <string name="scan_title">Поиск камер в сети</string>
+    <string name="btn_scan_stop">Остановить</string>
+    <string name="btn_scan_again">Повторить поиск</string>
+    <string name="btn_add_found">Добавить</string>
+    <string name="btn_found_added">Уже в списке</string>
+    <string name="scan_nothing">Камеры не найдены. Убедитесь, что устройство в одной сети с камерой, и повторите поиск.</string>
     <string name="btn_multi">▦ Мультиэкран (все камеры сразу)</string>
     <string name="btn_multi_config">Настроить мультиэкран</string>
     <string name="btn_continue">▶ Продолжить: %s</string>

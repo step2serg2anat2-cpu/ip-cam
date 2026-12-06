@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 data class RtspResponse(val statusLine: String, val code: Int?, val authenticate: List<String>)
 
-data class AutoDetectResult(val path: String?, val message: String)
+data class AutoDetectResult(val path: String?, val message: String, val needsAuth: Boolean = false)
 
 /** Проверка камеры по RTSP DESCRIBE (с Basic/Digest-авторизацией) и автоподбор пути. */
 object RtspProbe {
@@ -117,7 +117,7 @@ object RtspProbe {
             else ->
                 "Рабочий путь не найден среди $total типовых. Он указан в документации камеры."
         }
-        return AutoDetectResult(null, message)
+        return AutoDetectResult(null, message, unauthorized > 0 && s.username.isEmpty())
     }
 
     private fun exchange(s: CameraSettings, url: String, auth: String?): RtspResponse {

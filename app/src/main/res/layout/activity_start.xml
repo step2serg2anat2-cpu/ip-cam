@@ -54,6 +54,12 @@
             android:text="@string/btn_add_camera" />
 
         <Button
+            android:id="@+id/btnFind"
+            style="@style/TvButtonWide"
+            android:layout_marginTop="8dp"
+            android:text="@string/btn_find_cameras" />
+
+        <Button
             android:id="@+id/btnMulti"
             style="@style/TvButtonWide"
             android:layout_marginTop="8dp"

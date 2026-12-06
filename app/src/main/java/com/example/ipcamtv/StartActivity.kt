@@ -34,6 +34,9 @@ class StartActivity : AppCompatActivity() {
         btnMultiConfig = findViewById(R.id.btnMultiConfig)
 
         btnAdd.setOnClickListener { openEditor(null) }
+        findViewById<Button>(R.id.btnFind).setOnClickListener {
+            startActivity(Intent(this, ScanActivity::class.java))
+        }
         btnContinue.setOnClickListener {
             repo.get(repo.lastCameraId)?.let { openCamera(it.id) }
         }
